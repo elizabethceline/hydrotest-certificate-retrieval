@@ -13,7 +13,7 @@ public class CertificatesController(GoogleSheetsService sheetsService) : Control
     [HttpGet]
     public IActionResult GetCertificates()
     {
-        var rows = _sheetsService.ReadRows("Dummy!A2:E");
+        var rows = _sheetsService.ReadRows();
 
         var result = rows.Select(r => new CertificateDto
         {
@@ -25,5 +25,26 @@ public class CertificatesController(GoogleSheetsService sheetsService) : Control
         });
 
         return Ok(result);
+    }
+
+    // get certificate by id
+    [HttpGet("{id}")]
+    public IActionResult GetCertificateById(string id)
+    {
+        var rows = _sheetsService.ReadRows();
+        var row = rows.FirstOrDefault(r => r.ElementAtOrDefault(0)?.ToString() == id);
+        if (row == null)
+        {
+            return NotFound();
+        }
+        var certificate = new CertificateDto
+        {
+            SerialNum = row.ElementAtOrDefault(0)?.ToString() ?? "",
+            LastTestDate = DateTime.Parse(row.ElementAtOrDefault(1)?.ToString() ?? ""),
+            NextDate = DateTime.Parse(row.ElementAtOrDefault(2)?.ToString() ?? ""),
+            CertificateNumber = row.ElementAtOrDefault(3)?.ToString() ?? "",
+            CertificateFile = row.ElementAtOrDefault(4)?.ToString() ?? ""
+        };
+        return Ok(certificate);
     }
 }

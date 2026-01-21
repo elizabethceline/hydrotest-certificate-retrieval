@@ -18,6 +18,7 @@ public class GoogleSheetsService
         GoogleCredential credential;
         using (var stream = new FileStream(_options.CredentialsPath, FileMode.Open, FileAccess.Read))
         {
+            // authenticate using service account
             var serviceAccountCredential = ServiceAccountCredential.FromServiceAccountData(stream);
             credential = serviceAccountCredential.ToGoogleCredential()
                 .CreateScoped(SheetsService.Scope.SpreadsheetsReadonly);
@@ -30,14 +31,14 @@ public class GoogleSheetsService
         });
     }
 
-    public IList<IList<object>> ReadRows(string range)
+    public IList<IList<object>> ReadRows()
     {
         var request = _sheetsService.Spreadsheets.Values.Get(
             _options.SpreadsheetId,
-            range
+            _options.CertificateSheets
         );
 
         var response = request.Execute();
-        return response.Values ?? new List<IList<object>>();
+        return response.Values ?? [];
     }
 }
