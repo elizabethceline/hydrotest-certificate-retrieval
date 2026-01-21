@@ -1,0 +1,6 @@
+@Hydrotest_HostAddress = http://localhost:5081
+
+GET {{Hydrotest_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
