@@ -1,50 +1,73 @@
 using Microsoft.AspNetCore.Mvc;
 using Hydrotest.Services;
 using Hydrotest.Dtos;
+using Hydrotest.Mappers;
 
 namespace Hydrotest.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api")]
 public class CertificatesController(GoogleSheetsService sheetsService) : ControllerBase
 {
     private readonly GoogleSheetsService _sheetsService = sheetsService;
 
-    [HttpGet]
+    [HttpGet("certificates")]
     public IActionResult GetCertificates()
     {
-        var rows = _sheetsService.ReadRows();
-
-        var result = rows.Select(r => new CertificateDto
+        try
         {
-            SerialNum = r.ElementAtOrDefault(0)?.ToString() ?? "",
-            LastTestDate = DateTime.Parse(r.ElementAtOrDefault(1)?.ToString() ?? ""),
-            NextDate = DateTime.Parse(r.ElementAtOrDefault(2)?.ToString() ?? ""),
-            CertificateNumber = r.ElementAtOrDefault(3)?.ToString() ?? "",
-            CertificateFile = r.ElementAtOrDefault(4)?.ToString() ?? ""
-        });
-
-        return Ok(result);
+            var rows = _sheetsService.ReadRows();
+            var result = rows.Select(CertificateMapper.MapRowToCertificate).ToList();
+            return Ok(result);
+        }
+        catch (FormatException ex)
+        {
+            return BadRequest(new
+            {
+                error = new
+                {
+                    message = "Invalid format in spreadsheet",
+                    details = ex.Message,
+                    statusCode = 400
+                }
+            });
+        }
     }
 
-    // get certificate by id
-    [HttpGet("{id}")]
-    public IActionResult GetCertificateById(string id)
+    [HttpGet("certificate/{serialNum}")]
+    public IActionResult GetCertificateBySerialNum(string serialNum)
     {
-        var rows = _sheetsService.ReadRows();
-        var row = rows.FirstOrDefault(r => r.ElementAtOrDefault(0)?.ToString() == id);
-        if (row == null)
+        try
         {
-            return NotFound();
+            var rows = _sheetsService.ReadRows();
+            var row = rows.FirstOrDefault(r => r.ElementAtOrDefault(0)?.ToString() == serialNum);
+
+            if (row == null)
+            {
+                return NotFound(new
+                {
+                    error = new
+                    {
+                        message = "Certificate not found",
+                        details = $"No certificate found with Serial Number: {serialNum}",
+                        statusCode = 404
+                    }
+                });
+            }
+
+            return Ok(CertificateMapper.MapRowToCertificate(row));
         }
-        var certificate = new CertificateDto
+        catch (FormatException ex)
         {
-            SerialNum = row.ElementAtOrDefault(0)?.ToString() ?? "",
-            LastTestDate = DateTime.Parse(row.ElementAtOrDefault(1)?.ToString() ?? ""),
-            NextDate = DateTime.Parse(row.ElementAtOrDefault(2)?.ToString() ?? ""),
-            CertificateNumber = row.ElementAtOrDefault(3)?.ToString() ?? "",
-            CertificateFile = row.ElementAtOrDefault(4)?.ToString() ?? ""
-        };
-        return Ok(certificate);
+            return BadRequest(new
+            {
+                error = new
+                {
+                    message = "Invalid format in spreadsheet",
+                    details = ex.Message,
+                    statusCode = 400
+                }
+            });
+        }
     }
 }
